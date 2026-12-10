@@ -215,5 +215,29 @@ Each test runs inside a transaction that is rolled back afterwards, so tests don
 | `make migrate` | Run pending migrations |
 | `make test` | Run the full test suite |
 | `make composer args="..."` | Run any Composer command |
+| `make debug-console args="..."` | Run a console command with Xdebug enabled |
+| `make test-debug args="..."` | Run PHPUnit with Xdebug enabled |
 | `docker compose logs -f worker` | Follow the Messenger worker logs |
 | `docker compose exec php bin/console doctrine:migrations:diff` | Generate a migration after changing a mapping |
+
+## Debugging with Xdebug
+
+Xdebug is installed in the `php` container in trigger mode: it only connects to your IDE when a request or command asks it to, so normal runs are not slowed down. It connects to `host.docker.internal:9003`.
+
+**VS Code setup**
+
+1. Install the [PHP Debug](https://marketplace.visualstudio.com/items?itemName=xdebug.php-debug) extension (VS Code suggests it from `.vscode/extensions.json`).
+2. Open *Run and Debug* and start **Listen for Xdebug (Docker)**. It maps `/var/www/html` in the container to the workspace folder.
+3. Set a breakpoint and start a session using one of the triggers below.
+
+**Starting a session**
+
+| What | How |
+|---|---|
+| HTTP request | Add `?XDEBUG_TRIGGER=1` to the URL, send the cookie `XDEBUG_SESSION=1` (e.g. `curl --cookie XDEBUG_SESSION=1 ...`), or use a browser Xdebug helper extension |
+| Console command | `make debug-console args="app:some-command"` |
+| PHPUnit | `make test-debug args="tests/Unit/SomeTest.php"` or `make test-debug args="--filter testName"` |
+
+`docker/php/xdebug.ini` is mounted into the container, so after editing it run `docker compose restart php`. No rebuild is needed.
+
+**Troubleshooting (Linux):** if breakpoints are never hit and `ufw` is active, allow the container to reach the IDE: `sudo ufw allow from 172.16.0.0/12 to any port 9003 proto tcp`.

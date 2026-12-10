@@ -1,4 +1,4 @@
-.PHONY: up down build bash install migrate test composer
+.PHONY: up down build bash install migrate test composer debug-console test-debug
 
 up:
 	docker compose up -d
@@ -23,3 +23,9 @@ test:
 
 composer:
 	docker compose exec php composer $(args)
+
+debug-console:
+	docker compose exec -e XDEBUG_TRIGGER=1 php bin/console $(args)
+
+test-debug:
+	docker compose exec -e XDEBUG_TRIGGER=1 php bin/phpunit $(args)
